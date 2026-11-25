@@ -169,8 +169,13 @@ export class EvolutionService {
       }
 
       const data = await res.json();
+      let base64 = data.base64 || data.qrcode?.base64 || data.code || null;
+      if (base64 && typeof base64 === "string" && !base64.startsWith("data:")) {
+        base64 = `data:image/png;base64,${base64}`;
+      }
+
       return {
-        base64: data.base64 || data.qrcode?.base64 || null,
+        base64,
         pairingCode: data.pairingCode || null,
       };
     } catch (err) {

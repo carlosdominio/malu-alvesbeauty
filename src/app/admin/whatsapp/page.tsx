@@ -170,6 +170,8 @@ export default function WhatsAppPage() {
         setStatusConexao(data.status || "DISCONNECTED");
         if (data.qrCodeBase64) {
           setQrCodeBase64(data.qrCodeBase64);
+        } else if (data.status === "CONNECTED") {
+          setQrCodeBase64(null);
         }
         if (data.status === "CONNECTED") {
           setTelefoneConectado(data.connectedPhone);
@@ -1144,6 +1146,17 @@ export default function WhatsAppPage() {
                           <p className="text-xs text-zinc-400 mt-1">
                             Conectando à Evolution API para obter novo QR Code...
                           </p>
+                        </div>
+                        <div className="pt-2 flex items-center justify-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleIniciarConexao}
+                            loading={carregandoAcao}
+                            className="text-xs font-bold border-zinc-700 hover:border-amber-500 text-zinc-300"
+                          >
+                            🔄 Forçar Novo QR Code
+                          </Button>
                         </div>
                       </div>
                     ) : (

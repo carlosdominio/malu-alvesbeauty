@@ -40,6 +40,27 @@ export async function GET() {
       });
     }
 
+    // Se NÃO está conectado, busca o QR Code na Evolution API
+    let qrData: EvolutionQrCodeResponse = { base64: null, pairingCode: null };
+    try {
+      qrData = await EvolutionService.getQrCode(creds);
+    } catch (qrErr) {
+      console.warn("[WhatsApp Route] Erro ao buscar QR Code:", qrErr);
+    }
+
+    if (qrData.base64) {
+      return NextResponse.json({
+        configured: true,
+        status: "CONNECTING",
+        connectedPhone: null,
+        qrCodeBase64: qrData.base64,
+        pairingCode: qrData.pairingCode,
+        apiUrl: creds.apiUrl,
+        instanceName: creds.instanceName,
+        webhookUrl: DEFAULT_WEBHOOK_URL,
+      });
+    }
+
     if (status.state === "connecting") {
       return NextResponse.json({
         configured: true,
