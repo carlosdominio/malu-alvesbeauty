@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { EvolutionService, EvolutionQrCodeResponse } from "@/lib/evolutionService";
-import { DataStore } from "@/lib/dataStore";
+import { ServerStore } from "@/lib/serverStore";
+import {
+  isSupabaseConfigured,
+  supabase,
+  fromSupabaseConfigPayload,
+  toSupabaseConfigPayload,
+} from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -118,12 +124,43 @@ export async function POST(req: Request) {
         );
       }
 
-      // Persistir no banco de dados
-      await DataStore.updateConfig({
+      // Carrega configuração atual combinando ServerStore + Supabase para preservar mensagens e dados do Studio
+      let atual = ServerStore.getConfig();
+      if (isSupabaseConfigured && supabase) {
+        try {
+          const { data: row, error: fetchErr } = await supabase
+            .from("barbearia_config")
+            .select("*")
+            .limit(1)
+            .single();
+          if (!fetchErr && row) {
+            atual = fromSupabaseConfigPayload(row, atual);
+          }
+        } catch (err) {
+          console.warn("[WhatsApp Route] Aviso ao ler config atual do Supabase:", err);
+        }
+      }
+
+      const atualizado = ServerStore.updateConfig({
+        ...atual,
         evolution_api_url: apiUrl,
         evolution_api_key: apiKey,
         evolution_instance_name: instanceName,
       });
+
+      if (isSupabaseConfigured && supabase) {
+        try {
+          const payloadSupabase = toSupabaseConfigPayload(atualizado);
+          const { error: upsertErr } = await supabase
+            .from("barbearia_config")
+            .upsert(payloadSupabase);
+          if (upsertErr) {
+            console.error("[WhatsApp Route] Erro ao salvar credenciais no Supabase:", upsertErr.message);
+          }
+        } catch (err) {
+          console.error("[WhatsApp Route] Falha no upsert de credenciais no Supabase:", err);
+        }
+      }
 
       const creds = { apiUrl, apiKey, instanceName };
 

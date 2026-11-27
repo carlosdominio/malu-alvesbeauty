@@ -288,10 +288,16 @@ export default function WhatsAppPage() {
       setStatusConexao(data.status || "DISCONNECTED");
       if (data.qrCodeBase64) {
         setQrCodeBase64(data.qrCodeBase64);
+      } else {
+        setQrCodeBase64(null);
       }
       if (data.status === "CONNECTED") {
         setTelefoneConectado(data.connectedPhone);
       }
+      try {
+        const refreshedConfig = await DataStore.getConfig();
+        setConfig(refreshedConfig);
+      } catch {}
       setModalEvolutionAberta(false);
       toastSuccess("Evolution API Conectada! 🚀", "Instância inicializada e Webhook registrado com sucesso.");
     } catch (err) {
